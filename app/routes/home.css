@@ -9,6 +9,8 @@
 }
 
 .home-leaders { max-width: var(--wr-container); margin: 0 auto; padding: var(--wr-space-16) var(--wr-space-5); }
+/* Sits straight under the season leaders, so it doesn't need their top gap. */
+.home-milestones { padding-top: 0; }
 
 .home-partners { max-width: var(--wr-container); margin: 0 auto; padding: var(--wr-space-10) var(--wr-space-5); }
 .home-partners-label { color: var(--fg-secondary); display: block; margin-bottom: var(--wr-space-5); }

@@ -34,6 +34,7 @@ import {
 import type { Result } from "~/data/types";
 import { emptyClutch, getClutchGoals, LATE_FROM_MINUTE } from "~/helpers/clutch";
 import { getNetminderLines, perGameAverage } from "~/helpers/netminder";
+import { getCountdowns, isWithinReach, MILESTONE_STATS } from "~/helpers/milestones";
 import {
   emptyProfile,
   getPenaltyProfiles,
@@ -723,6 +724,45 @@ function WithWithoutSection({ games, playerId }: { games: Result[]; playerId: st
   );
 }
 
+function MilestonesSection({ player }: { player: Player }) {
+  const countdowns = getCountdowns(player);
+  if (countdowns.length === 0) return null;
+  return (
+    <section className="player-section">
+      <SectionHeader title="Next milestones" aside="Career, all competitions" />
+      <div className="milestone-grid">
+        {countdowns.map((c) => {
+          const label = MILESTONE_STATS.find((s) => s.key === c.stat)!.label;
+          const progress = ((c.current - c.previous) / (c.target - c.previous)) * 100;
+          return (
+            <div
+              key={c.stat}
+              className="ds-card ds-card-e1 milestone-card"
+              data-close={isWithinReach(c) ? "true" : undefined}
+            >
+              <span className="t-label player-stat-label">
+                {c.target} {label.toLowerCase()}
+              </span>
+              <span className="milestone-remaining">{c.remaining}</span>
+              <span className="t-label player-stat-label">to go</span>
+              <div
+                className="breakdown-meter milestone-meter"
+                role="img"
+                aria-label={`${c.current} of ${c.target} ${label.toLowerCase()}`}
+              >
+                <div style={{ width: `${progress}%` }} />
+              </div>
+              <span className="t-label player-legend">
+                {c.current} now{c.previous > 0 ? ` · passed ${c.previous}` : ""}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 function GoaltendingSection({ games, playerId }: { games: Result[]; playerId: string }) {
   const n = getNetminderLines(games).get(playerId);
   if (!n) return null;
@@ -1339,6 +1379,8 @@ export default function PlayerPage({ loaderData }: Route.ComponentProps) {
         {/* ── Career tab ── */}
         {activeTab === "career" && (
           <>
+            <MilestonesSection player={player} />
+
             <section className="player-section">
               <SectionHeader title="Season by season" aside="All competitions" />
               <div className="season-table-wrap">

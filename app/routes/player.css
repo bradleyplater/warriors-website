@@ -275,6 +275,15 @@
 .withwithout-facts dt { color: var(--fg-secondary); }
 .withwithout-facts dd { margin: var(--wr-space-1) 0 0; font-family: var(--wr-font-mono); font-variant-numeric: tabular-nums; font-weight: 600; }
 
+.milestone-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: var(--wr-space-4); }
+.milestone-card { display: flex; flex-direction: column; gap: var(--wr-space-1); padding: var(--wr-space-5); }
+.milestone-card[data-close="true"] { border-color: var(--series-1); }
+.milestone-remaining {
+  font-family: var(--wr-font-mono); font-weight: 700; font-variant-numeric: tabular-nums;
+  font-size: 2.5rem; line-height: 1;
+}
+.milestone-meter { margin: var(--wr-space-3) 0 var(--wr-space-1); }
+
 .penalty-types { list-style: none; margin: var(--wr-space-4) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--wr-space-2); }
 .penalty-type { display: grid; grid-template-columns: minmax(8rem, 14rem) 1fr 3ch; gap: var(--wr-space-3); align-items: center; }
 .penalty-type-name { font-size: var(--wr-text-body-sm); }
