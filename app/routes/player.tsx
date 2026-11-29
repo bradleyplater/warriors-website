@@ -22,6 +22,7 @@ import {
   getBreakdownSeasons,
   getLinemates,
   getPlayerBreakdown,
+  getPlayerGames,
   OTHER_THRESHOLD,
   percent,
   perGame,
@@ -31,6 +32,7 @@ import {
   type PeriodLine,
 } from "~/helpers/player-breakdown";
 import type { Result } from "~/data/types";
+import { emptyClutch, getClutchGoals, LATE_FROM_MINUTE } from "~/helpers/clutch";
 import type { Season } from "~/types/season";
 import "./player.css";
 import { seoMeta } from "~/helpers/seo";
@@ -642,6 +644,27 @@ const OPPONENT_SORTS: { id: OpponentSort; label: string }[] = [
   { id: "name", label: "A–Z" },
 ];
 
+function ClutchSection({ games, playerId, goals }: { games: Result[]; playerId: string; goals: number }) {
+  const c = getClutchGoals(games).get(playerId) ?? emptyClutch();
+  const share = (n: number) => (n > 0 ? `${percent(n, goals)}% of goals` : undefined);
+  return (
+    <section className="player-section">
+      <SectionHeader title="Clutch goals" aside="Score when it went in" />
+      <div className="player-record-grid">
+        <RecordCard label="Opening goals" value={c.opening} sub={share(c.opening)} />
+        <RecordCard label="Go-ahead goals" value={c.goAhead} sub={share(c.goAhead)} />
+        <RecordCard label="Equalisers" value={c.equaliser} sub={share(c.equaliser)} />
+        <RecordCard label="Insurance goals" value={c.insurance} sub={share(c.insurance)} />
+        <RecordCard label="Late goals" value={c.late} sub={share(c.late)} />
+      </div>
+      <p className="t-label player-legend">
+        Opening: first goal of the game · go-ahead: breaks a tie after that · equaliser: levels from
+        one behind · insurance: one-goal lead to two · late: last {60 - LATE_FROM_MINUTE} minutes of the 3rd
+      </p>
+    </section>
+  );
+}
+
 /** Linemates shown before "Show all". */
 const LINEMATES_SHOWN = 8;
 
@@ -884,6 +907,8 @@ function BreakdownTab({
           </div>
         </section>
       </div>
+
+      <ClutchSection games={getPlayerGames(results, playerId, season)} playerId={playerId} goals={total.goals} />
 
       <LinematesSection
         playerId={playerId}

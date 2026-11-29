@@ -10,6 +10,7 @@ import { SectionHead } from "~/components/ds/SectionHead";
 import { Stripe } from "~/components/ds/Stripe";
 import { DeadliestDuos } from "~/components/DeadliestDuos/DeadliestDuos";
 import type { Result } from "~/data/types";
+import { getClutchGoals, LATE_FROM_MINUTE, type ClutchLine } from "~/helpers/clutch";
 import "./stats.css";
 import { seoMeta } from "~/helpers/seo";
 
@@ -302,6 +303,73 @@ function Chip({
     >
       {label}
     </button>
+  );
+}
+
+type ClutchSort = keyof ClutchLine | "name";
+
+const CLUTCH_COLUMNS: { key: keyof ClutchLine; header: string }[] = [
+  { key: "opening", header: "Opening" },
+  { key: "goAhead", header: "Go-ahead" },
+  { key: "equaliser", header: "Equaliser" },
+  { key: "insurance", header: "Insurance" },
+  { key: "late", header: "Late" },
+];
+
+/** Every scorer with a clutch goal in the filtered games, sortable. */
+function ClutchTable({ games, players }: { games: RawResult[]; players: Map<string, PlayerInfo> }) {
+  const [sort, setSort] = useState<ClutchSort>("goAhead");
+  const [dir, setDir] = useState<SortDir>("desc");
+
+  const rows = useMemo(() => {
+    const lines = [...getClutchGoals(games as unknown as Result[])]
+      .map(([id, line]) => ({ id, name: players.get(id)?.name ?? "Former player", number: players.get(id)?.number, ...line }))
+      .filter((r) => CLUTCH_COLUMNS.some((c) => r[c.key] > 0));
+    const sign = dir === "asc" ? 1 : -1;
+    return lines.sort((a, b) =>
+      sort === "name"
+        ? sign * a.name.localeCompare(b.name)
+        : sign * (a[sort] - b[sort]) || b.goAhead - a.goAhead || b.equaliser - a.equaliser || a.name.localeCompare(b.name)
+    );
+  }, [games, players, sort, dir]);
+
+  function pick(key: ClutchSort) {
+    if (key === sort) return setDir((d) => (d === "asc" ? "desc" : "asc"));
+    setSort(key);
+    setDir(key === "name" ? "asc" : "desc");
+  }
+
+  if (rows.length === 0) return <p className="stats-empty">No clutch goals in these games.</p>;
+
+  return (
+    <>
+      <p className="t-label stats-muted stats-swipe-hint" aria-hidden="true">Swipe for more →</p>
+      <div className="stats-table-scroll">
+        <DataTable
+          className="stats-table-clutch"
+          columns={[
+            { header: "Player", sortKey: "name" },
+            ...CLUTCH_COLUMNS.map((c) => ({
+              header: c.header,
+              numeric: true,
+              align: "right" as const,
+              strong: c.key === sort,
+              sortKey: c.key,
+            })),
+          ]}
+          sortKey={sort}
+          sortDirection={dir}
+          onSort={(key) => pick(key as ClutchSort)}
+          rows={rows.map((r) => [
+            <span key={r.id} className="stats-player-cell">
+              <Link to={`/roster/${r.id}`} className="stats-player-link">{r.name}</Link>
+              {r.number !== undefined && <span className="t-label stats-muted stats-player-sub">#{r.number}</span>}
+            </span>,
+            ...CLUTCH_COLUMNS.map((c) => (r[c.key] > 0 ? r[c.key] : "—")),
+          ])}
+        />
+      </div>
+    </>
   );
 }
 
@@ -876,6 +944,18 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
       <section id="duos" className="stats-section stats-section-top" aria-label="Deadliest duos">
         <SectionBar title="Deadliest duos" note="Goals both players got a point on" />
         <DeadliestDuos games={scopedGames as unknown as Result[]} players={playerInfoMap} />
+      </section>
+
+      <Stripe />
+
+      <section id="clutch" className="stats-section stats-section-top" aria-label="Clutch scoring">
+        <SectionBar title="Clutch scoring" note="Goals by the score when they went in" />
+        <ClutchTable games={scopedGames} players={playerInfoMap} />
+        <p className="t-label stats-muted stats-legend">
+          Opening first goal of the game · Go-ahead breaks a tie after that · Equaliser levels from one
+          behind · Insurance takes a one-goal lead to two · Late last {60 - LATE_FROM_MINUTE} minutes
+          of the 3rd · shootout goals not included
+        </p>
       </section>
 
       <Stripe />
