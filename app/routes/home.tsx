@@ -5,7 +5,9 @@ import { LatestResultCard } from "~/components/LatestResultCard/LatestResultCard
 import { SeasonLeaders } from "~/components/SeasonLeaders/SeasonLeaders";
 import { SectionHead } from "~/components/ds/SectionHead";
 import { Stripe } from "~/components/ds/Stripe";
-import { getPlayers, getResults, getSeasons, getUpcomingGames } from "~/data/client";
+import { getPlayers, getResults, getRosterConfig, getSeasons, getUpcomingGames } from "~/data/client";
+import { MilestoneWatch } from "~/components/MilestoneWatch/MilestoneWatch";
+import { milestoneWatch } from "~/helpers/milestones";
 import type { Player, UpcomingGame } from "~/data/types";
 import { currentSeason, seasonHeading } from "~/helpers/seasons";
 import { clubStructuredData, seoMeta } from "~/helpers/seo";
@@ -58,17 +60,21 @@ export function HydrateFallback() {
 }
 
 export async function clientLoader() {
-  const [players, results, upcomingGames, seasons] = await Promise.all([
+  const [players, results, upcomingGames, seasons, rosterConfig] = await Promise.all([
     getPlayers<unknown[]>(),
     getResults<unknown[]>(),
     getUpcomingGames<UpcomingGame[]>(),
     getSeasons(),
+    // The milestone watch is a nice-to-have: never let it break the home page.
+    getRosterConfig<{ activePlayers: string[] }>().catch(() => ({ activePlayers: [] })),
   ]);
-  return { players, results, upcomingGames, seasons };
+  return { players, results, upcomingGames, seasons, rosterConfig };
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const { players, results, upcomingGames, seasons } = loaderData;
+  const { players, results, upcomingGames, seasons, rosterConfig } = loaderData;
+  const active = new Set(rosterConfig.activePlayers);
+  const milestones = milestoneWatch((players as Player[]).filter((p) => active.has(p.id)));
   const season = currentSeason(
     seasons,
     (players as Player[]).flatMap((player) => player.stats.map((line) => line.season))
@@ -94,6 +100,15 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         </SectionHead>
         <SeasonLeaders players={players} results={results} upcomingGames={upcomingGames} season={season} />
       </section>
+
+      {milestones.length > 0 && (
+        <section aria-label="Milestone watch" className="home-leaders home-milestones">
+          <SectionHead title="Milestone watch">
+            Players closing in on a career milestone, all competitions.
+          </SectionHead>
+          <MilestoneWatch entries={milestones} />
+        </section>
+      )}
 
       <section aria-label="Club partners" className="home-partners">
         <span className="t-label home-partners-label">Club partners</span>
