@@ -34,6 +34,13 @@ import {
 import type { Result } from "~/data/types";
 import { emptyClutch, getClutchGoals, LATE_FROM_MINUTE } from "~/helpers/clutch";
 import {
+  emptyProfile,
+  getPenaltyProfiles,
+  mostCommon,
+  penaltyName,
+  typesByCount,
+} from "~/helpers/penalty-profile";
+import {
   getTeamRecords,
   goalDiffPerGame,
   winPercent,
@@ -715,6 +722,54 @@ function WithWithoutSection({ games, playerId }: { games: Result[]; playerId: st
   );
 }
 
+function PenaltySection({ games, playerId }: { games: Result[]; playerId: string }) {
+  const p = getPenaltyProfiles(games).get(playerId) ?? emptyProfile();
+  const types = typesByCount(p);
+  const most = types[0]?.count ?? 0;
+  return (
+    <section className="player-section">
+      <SectionHeader
+        title="Penalty profile"
+        aside={`${perGame(p.pims, games.length)} PIM per game`}
+      />
+      {p.penalties === 0 ? (
+        <p className="player-empty">No penalties taken. Clean sheet.</p>
+      ) : (
+        <>
+          <div className="player-record-grid">
+            <RecordCard label="Penalties" value={p.penalties} sub={`${p.pims} PIM`} />
+            <RecordCard
+              label="Most common"
+              value={most}
+              sub={mostCommon(p)}
+            />
+            <RecordCard
+              label="PP goals against"
+              value={p.ppGoalsAgainst}
+              sub={`From ${p.costly} of ${p.penalties} penalties`}
+            />
+          </div>
+          <ul className="penalty-types">
+            {types.map((t) => (
+              <li key={t.type} className="penalty-type">
+                <span className="penalty-type-name">{penaltyName(t.type)}</span>
+                <div className="breakdown-meter" aria-hidden="true">
+                  <div style={{ width: `${(t.count / most) * 100}%` }} />
+                </div>
+                <span className="penalty-type-count">{t.count}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="t-label player-legend">
+            PP goals against: opponent power play goals scored while you were in the box ·
+            misconducts don't count, as they don't leave the team short
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
 function ClutchSection({ games, playerId, goals }: { games: Result[]; playerId: string; goals: number }) {
   const c = getClutchGoals(games).get(playerId) ?? emptyClutch();
   const share = (n: number) => (n > 0 ? `${percent(n, goals)}% of goals` : undefined);
@@ -985,6 +1040,8 @@ function BreakdownTab({
       />
 
       <ClutchSection games={getPlayerGames(results, playerId, season)} playerId={playerId} goals={total.goals} />
+
+      <PenaltySection games={getPlayerGames(results, playerId, season)} playerId={playerId} />
 
       <LinematesSection
         playerId={playerId}

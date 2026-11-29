@@ -12,6 +12,7 @@ import { DeadliestDuos } from "~/components/DeadliestDuos/DeadliestDuos";
 import type { Result } from "~/data/types";
 import { getClutchGoals, LATE_FROM_MINUTE, type ClutchLine } from "~/helpers/clutch";
 import { getTeamRecords, goalDiffPerGame, winPercent } from "~/helpers/team-record";
+import { getPenaltyProfiles, mostCommon } from "~/helpers/penalty-profile";
 import "./stats.css";
 import { seoMeta } from "~/helpers/seo";
 
@@ -465,6 +466,87 @@ function WithWithoutTable({ games, players }: { games: RawResult[]; players: Map
             r.gap === null ? "—" : signed(r.gap, 0, " pts"),
             signed(r.diffWith, 2),
             signed(r.diffWithout, 2),
+          ])}
+        />
+      </div>
+    </>
+  );
+}
+
+type DisciplineSort = "name" | "gp" | "penalties" | "pims" | "pimPerGame" | "ppGoalsAgainst" | "costlyPercent";
+
+/** Everyone who took a penalty in the filtered games, sortable. */
+function DisciplineTable({ games, players }: { games: RawResult[]; players: Map<string, PlayerInfo> }) {
+  const [sort, setSort] = useState<DisciplineSort>("pims");
+  const [dir, setDir] = useState<SortDir>("desc");
+
+  const rows = useMemo(() => {
+    const gp = new Map<string, number>();
+    for (const g of games) for (const id of new Set(g.roster)) gp.set(id, (gp.get(id) ?? 0) + 1);
+    const lines = [...getPenaltyProfiles(games as unknown as Result[])]
+      .filter(([, p]) => p.penalties > 0)
+      .map(([id, p]) => {
+        const games = gp.get(id) ?? 0;
+        return {
+          id,
+          name: players.get(id)?.name ?? "Former player",
+          number: players.get(id)?.number,
+          gp: games,
+          penalties: p.penalties,
+          pims: p.pims,
+          pimPerGame: games > 0 ? p.pims / games : 0,
+          most: mostCommon(p),
+          ppGoalsAgainst: p.ppGoalsAgainst,
+          costlyPercent: Math.round((p.costly / p.penalties) * 100),
+        };
+      });
+    const sign = dir === "asc" ? 1 : -1;
+    return lines.sort((a, b) =>
+      sort === "name"
+        ? sign * a.name.localeCompare(b.name)
+        : sign * (a[sort] - b[sort]) || b.pims - a.pims || a.name.localeCompare(b.name)
+    );
+  }, [games, players, sort, dir]);
+
+  function pick(key: DisciplineSort) {
+    if (key === sort) return setDir((d) => (d === "asc" ? "desc" : "asc"));
+    setSort(key);
+    setDir(key === "name" ? "asc" : "desc");
+  }
+
+  if (rows.length === 0) return <p className="stats-empty">No penalties in these games.</p>;
+
+  return (
+    <>
+      <p className="t-label stats-muted stats-swipe-hint" aria-hidden="true">Swipe for more →</p>
+      <div className="stats-table-scroll">
+        <DataTable
+          className="stats-table-discipline"
+          columns={[
+            { header: "Player", sortKey: "name" },
+            { header: "GP", numeric: true, align: "right", sortKey: "gp" },
+            { header: "Pen", numeric: true, align: "right", sortKey: "penalties" },
+            { header: "PIM", numeric: true, align: "right", strong: true, sortKey: "pims" },
+            { header: "PIM/GP", numeric: true, align: "right", sortKey: "pimPerGame" },
+            { header: "Most common" },
+            { header: "PPGA", numeric: true, align: "right", sortKey: "ppGoalsAgainst" },
+            { header: "Costly", numeric: true, align: "right", sortKey: "costlyPercent" },
+          ]}
+          sortKey={sort}
+          sortDirection={dir}
+          onSort={(key) => pick(key as DisciplineSort)}
+          rows={rows.map((r) => [
+            <span key={r.id} className="stats-player-cell">
+              <Link to={`/roster/${r.id}`} className="stats-player-link">{r.name}</Link>
+              {r.number !== undefined && <span className="t-label stats-muted stats-player-sub">#{r.number}</span>}
+            </span>,
+            r.gp,
+            r.penalties,
+            r.pims,
+            r.pimPerGame.toFixed(2),
+            r.most,
+            r.ppGoalsAgainst > 0 ? r.ppGoalsAgainst : "—",
+            r.ppGoalsAgainst > 0 ? `${r.costlyPercent}%` : "—",
           ])}
         />
       </div>
@@ -1068,6 +1150,19 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
           player played · lists players with at least 3 games or a tenth of the games shown, and
           compares only when the team has played that many without them · shootout results count
           as wins and losses
+        </p>
+      </section>
+
+      <Stripe />
+
+      <section id="discipline" className="stats-section stats-section-top" aria-label="Discipline">
+        <SectionBar title="Discipline" note="Penalties by player" />
+        <DisciplineTable games={scopedGames} players={playerInfoMap} />
+        <p className="t-label stats-muted stats-legend">
+          GP games played · Pen penalties · PIM penalty minutes · Most common the type taken most ·
+          PPGA opponent power play goals scored while the player was in the box · Costly share of
+          penalties that led to a power play goal · misconducts don't leave the team short, so never
+          count as costly
         </p>
       </section>
 

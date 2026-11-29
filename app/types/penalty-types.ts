@@ -6,6 +6,7 @@ export type PenaltyType =
   | 'CHARG' // Charging
   | 'CHECK' // Checking
   | 'CHEB' // Checking from behind
+  | 'CROSS' // Cross-checking
   | 'DELAY' // Delay of game
   | 'ELBOW' // Elbowing
   | 'EMBEL' // Embellishment
@@ -41,6 +42,7 @@ export const penaltyTypeDescriptions: Record<PenaltyType, string> = {
   'CHARG': 'Charging',
   'CHECK': 'Checking',
   'CHEB': 'Checking from behind',
+  'CROSS': 'Cross-checking',
   'DELAY': 'Delay of game',
   'ELBOW': 'Elbowing',
   'EMBEL': 'Embellishment',
