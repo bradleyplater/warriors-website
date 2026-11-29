@@ -11,6 +11,7 @@ import { Stripe } from "~/components/ds/Stripe";
 import { DeadliestDuos } from "~/components/DeadliestDuos/DeadliestDuos";
 import type { Result } from "~/data/types";
 import { getClutchGoals, LATE_FROM_MINUTE, type ClutchLine } from "~/helpers/clutch";
+import { getTeamRecords, goalDiffPerGame, winPercent } from "~/helpers/team-record";
 import "./stats.css";
 import { seoMeta } from "~/helpers/seo";
 
@@ -366,6 +367,104 @@ function ClutchTable({ games, players }: { games: RawResult[]; players: Map<stri
               {r.number !== undefined && <span className="t-label stats-muted stats-player-sub">#{r.number}</span>}
             </span>,
             ...CLUTCH_COLUMNS.map((c) => (r[c.key] > 0 ? r[c.key] : "—")),
+          ])}
+        />
+      </div>
+    </>
+  );
+}
+
+/** Fewer games than this and a win rate says too little: at least 3, or a
+ *  tenth of the games in the filters, whichever is more. Applies to both
+ *  sides — the gap only shows when "without" has as many games. */
+function minGamesFor(totalGames: number) {
+  return Math.max(3, Math.ceil(totalGames * 0.1));
+}
+
+type ImpactSort = "name" | "gp" | "winWith" | "winWithout" | "gap" | "diffWith" | "diffWithout";
+
+/** Team results with and without each player, sortable by the gap. */
+function WithWithoutTable({ games, players }: { games: RawResult[]; players: Map<string, PlayerInfo> }) {
+  const [sort, setSort] = useState<ImpactSort>("gap");
+  const [dir, setDir] = useState<SortDir>("desc");
+
+  const minGames = minGamesFor(games.length);
+  const rows = useMemo(() => {
+    const lines = [...getTeamRecords(games as unknown as Result[])]
+      .filter(([, r]) => r.with.games >= minGames)
+      .map(([id, r]) => {
+        const winWith = winPercent(r.with)!;
+        const winWithout = r.without.games >= minGames ? winPercent(r.without) : null;
+        return {
+          id,
+          name: players.get(id)?.name ?? "Former player",
+          number: players.get(id)?.number,
+          record: r.with,
+          gp: r.with.games,
+          gpWithout: r.without.games,
+          winWith,
+          winWithout,
+          gap: winWithout === null ? null : winWith - winWithout,
+          diffWith: goalDiffPerGame(r.with)!,
+          diffWithout: r.without.games >= minGames ? goalDiffPerGame(r.without) : null,
+        };
+      });
+    const sign = dir === "asc" ? 1 : -1;
+    return lines.sort((a, b) => {
+      if (sort === "name") return sign * a.name.localeCompare(b.name);
+      const av = a[sort];
+      const bv = b[sort];
+      // Too few games without the player to compare: always last.
+      if (av !== null && bv !== null && av !== bv) return sign * (av - bv);
+      if ((av === null) !== (bv === null)) return av === null ? 1 : -1;
+      return b.gp - a.gp || a.name.localeCompare(b.name);
+    });
+  }, [games, players, sort, dir, minGames]);
+
+  function pick(key: ImpactSort) {
+    if (key === sort) return setDir((d) => (d === "asc" ? "desc" : "asc"));
+    setSort(key);
+    setDir(key === "name" ? "asc" : "desc");
+  }
+
+  if (rows.length === 0) {
+    return <p className="stats-empty">No one has {minGames} games in these filters yet.</p>;
+  }
+
+  const signed = (n: number | null, digits = 0, unit = "") =>
+    n === null ? "—" : `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toFixed(digits)}${unit}`;
+
+  return (
+    <>
+      <p className="t-label stats-muted stats-swipe-hint" aria-hidden="true">Swipe for more →</p>
+      <div className="stats-table-scroll">
+        <DataTable
+          className="stats-table-impact"
+          columns={[
+            { header: "Player", sortKey: "name" },
+            { header: "GP", numeric: true, align: "right", sortKey: "gp" },
+            { header: "W–L–D", numeric: true, align: "right" },
+            { header: "Win % with", numeric: true, align: "right", sortKey: "winWith" },
+            { header: "Win % without", numeric: true, align: "right", sortKey: "winWithout" },
+            { header: "Gap", numeric: true, align: "right", strong: true, sortKey: "gap" },
+            { header: "Diff/GP with", numeric: true, align: "right", sortKey: "diffWith" },
+            { header: "Diff/GP without", numeric: true, align: "right", sortKey: "diffWithout" },
+          ]}
+          sortKey={sort}
+          sortDirection={dir}
+          onSort={(key) => pick(key as ImpactSort)}
+          rows={rows.map((r) => [
+            <span key={r.id} className="stats-player-cell">
+              <Link to={`/roster/${r.id}`} className="stats-player-link">{r.name}</Link>
+              {r.number !== undefined && <span className="t-label stats-muted stats-player-sub">#{r.number}</span>}
+            </span>,
+            r.gp,
+            `${r.record.wins}–${r.record.losses}–${r.record.draws}`,
+            `${r.winWith}%`,
+            r.winWithout === null ? "—" : `${r.winWithout}%`,
+            r.gap === null ? "—" : signed(r.gap, 0, " pts"),
+            signed(r.diffWith, 2),
+            signed(r.diffWithout, 2),
           ])}
         />
       </div>
@@ -955,6 +1054,20 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
           Opening first goal of the game · Go-ahead breaks a tie after that · Equaliser levels from one
           behind · Insurance takes a one-goal lead to two · Late last {60 - LATE_FROM_MINUTE} minutes
           of the 3rd · shootout goals not included
+        </p>
+      </section>
+
+      <Stripe />
+
+      <section id="with-without" className="stats-section stats-section-top" aria-label="Team with and without">
+        <SectionBar title="Team with and without" note="Team results with each player in the lineup" />
+        <WithWithoutTable games={scopedGames} players={playerInfoMap} />
+        <p className="t-label stats-muted stats-legend">
+          GP games with the player · W–L–D the team's record in them · Gap win % with minus without ·
+          Diff/GP goal difference per game · without counts the team's other games in seasons the
+          player played · lists players with at least 3 games or a tenth of the games shown, and
+          compares only when the team has played that many without them · shootout results count
+          as wins and losses
         </p>
       </section>
 

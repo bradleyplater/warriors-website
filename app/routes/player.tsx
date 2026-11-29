@@ -33,6 +33,12 @@ import {
 } from "~/helpers/player-breakdown";
 import type { Result } from "~/data/types";
 import { emptyClutch, getClutchGoals, LATE_FROM_MINUTE } from "~/helpers/clutch";
+import {
+  getTeamRecords,
+  goalDiffPerGame,
+  winPercent,
+  type TeamRecordLine,
+} from "~/helpers/team-record";
 import type { Season } from "~/types/season";
 import "./player.css";
 import { seoMeta } from "~/helpers/seo";
@@ -644,6 +650,71 @@ const OPPONENT_SORTS: { id: OpponentSort; label: string }[] = [
   { id: "name", label: "A–Z" },
 ];
 
+function RecordCardSide({ title, line }: { title: string; line: TeamRecordLine }) {
+  const win = winPercent(line);
+  const diff = goalDiffPerGame(line);
+  return (
+    <div className="ds-card ds-card-e1 withwithout-card">
+      <span className="t-label player-stat-label">{title}</span>
+      <span className="withwithout-value">{win === null ? "–" : `${win}%`}</span>
+      <span className="t-label player-stat-label">won</span>
+      <dl className="withwithout-facts">
+        <div>
+          <dt className="t-label">Record</dt>
+          <dd>
+            {line.wins}–{line.losses}–{line.draws}
+          </dd>
+        </div>
+        <div>
+          <dt className="t-label">GP</dt>
+          <dd>{line.games}</dd>
+        </div>
+        <div>
+          <dt className="t-label">GF / GA</dt>
+          <dd>
+            {line.goalsFor} / {line.goalsAgainst}
+          </dd>
+        </div>
+        <div>
+          <dt className="t-label">Diff / GP</dt>
+          <dd>{diff === null ? "–" : `${diff > 0 ? "+" : ""}${diff.toFixed(2)}`}</dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
+
+function WithWithoutSection({ games, playerId }: { games: Result[]; playerId: string }) {
+  const record = getTeamRecords(games).get(playerId);
+  if (!record) return null;
+  const w = winPercent(record.with);
+  const wo = winPercent(record.without);
+  // Below 3 games without them a gap says nothing, so don't headline one.
+  const gap = w !== null && wo !== null && record.without.games >= 3 ? w - wo : null;
+  return (
+    <section className="player-section">
+      <SectionHeader
+        title="Team with you"
+        aside={
+          gap === null
+            ? record.without.games === 0
+              ? "Played every game"
+              : `Missed ${record.without.games} ${record.without.games === 1 ? "game" : "games"}`
+            : `Win rate ${gap > 0 ? "+" : gap < 0 ? "−" : "±"}${Math.abs(gap)} pts with you`
+        }
+      />
+      <div className="withwithout-grid">
+        <RecordCardSide title="With you" line={record.with} />
+        <RecordCardSide title="Without you" line={record.without} />
+      </div>
+      <p className="t-label player-legend">
+        Record W–L–D · shootout results count as wins and losses · without counts the team's
+        other games in the seasons you played
+      </p>
+    </section>
+  );
+}
+
 function ClutchSection({ games, playerId, goals }: { games: Result[]; playerId: string; goals: number }) {
   const c = getClutchGoals(games).get(playerId) ?? emptyClutch();
   const share = (n: number) => (n > 0 ? `${percent(n, goals)}% of goals` : undefined);
@@ -907,6 +978,11 @@ function BreakdownTab({
           </div>
         </section>
       </div>
+
+      <WithWithoutSection
+        games={season === ALL_TIME ? results : results.filter((r) => r.seasonId === season)}
+        playerId={playerId}
+      />
 
       <ClutchSection games={getPlayerGames(results, playerId, season)} playerId={playerId} goals={total.goals} />
 

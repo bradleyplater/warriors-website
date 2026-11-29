@@ -261,6 +261,20 @@
 .breakdown-opponents { min-width: 640px; }
 .breakdown-opponents th.col-bar,
 .breakdown-opponents td.col-bar { width: 26%; text-align: left; }
+.withwithout-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--wr-space-4); }
+.withwithout-card { display: flex; flex-direction: column; gap: var(--wr-space-1); padding: var(--wr-space-5); }
+.withwithout-value {
+  font-family: var(--wr-font-mono); font-weight: 700; font-variant-numeric: tabular-nums;
+  font-size: 2.5rem; line-height: 1;
+}
+.withwithout-facts {
+  display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: var(--wr-space-3);
+  margin: var(--wr-space-4) 0 0; padding-top: var(--wr-space-3);
+  border-top: var(--wr-bw-hair) solid var(--border-hairline);
+}
+.withwithout-facts dt { color: var(--fg-secondary); }
+.withwithout-facts dd { margin: var(--wr-space-1) 0 0; font-family: var(--wr-font-mono); font-variant-numeric: tabular-nums; font-weight: 600; }
+
 .breakdown-linemates { min-width: 600px; }
 .breakdown-linemates th.col-bar,
 .breakdown-linemates td.col-bar { width: 24%; text-align: left; }
