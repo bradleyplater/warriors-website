@@ -13,6 +13,7 @@ import type { Result } from "~/data/types";
 import { getClutchGoals, LATE_FROM_MINUTE, type ClutchLine } from "~/helpers/clutch";
 import { getTeamRecords, goalDiffPerGame, winPercent } from "~/helpers/team-record";
 import { getPenaltyProfiles, mostCommon } from "~/helpers/penalty-profile";
+import { getNetminderLines, perGameAverage } from "~/helpers/netminder";
 import "./stats.css";
 import { seoMeta } from "~/helpers/seo";
 
@@ -554,6 +555,58 @@ function DisciplineTable({ games, players }: { games: RawResult[]; players: Map<
   );
 }
 
+/** Where each netminder's goals against came from, most games first. */
+function NetminderDetail({ games, players }: { games: RawResult[]; players: Map<string, PlayerInfo> }) {
+  const rows = useMemo(
+    () =>
+      [...getNetminderLines(games as unknown as Result[])]
+        .map(([id, n]) => ({ id, name: players.get(id)?.name ?? "Former player", number: players.get(id)?.number, n }))
+        .sort((a, b) => b.n.games - a.n.games || a.name.localeCompare(b.name)),
+    [games, players]
+  );
+  if (rows.length === 0) return null;
+
+  return (
+    <>
+      <p className="t-label stats-muted stats-swipe-hint" aria-hidden="true">Swipe for more →</p>
+      <div className="stats-table-scroll">
+        <DataTable
+          className="stats-table-netminders"
+          columns={[
+            { header: "Goaltender" },
+            { header: "GP", numeric: true, align: "right" },
+            { header: "1st", numeric: true, align: "right" },
+            { header: "2nd", numeric: true, align: "right" },
+            { header: "3rd", numeric: true, align: "right" },
+            { header: "EV", numeric: true, align: "right" },
+            { header: "PK", numeric: true, align: "right" },
+            { header: "SH", numeric: true, align: "right" },
+            { header: "Clean", numeric: true, align: "right", strong: true },
+            { header: "Support", numeric: true, align: "right" },
+            { header: "SO W–L", numeric: true, align: "right" },
+          ]}
+          rows={rows.map(({ id, name, number, n }) => [
+            <span key={id} className="stats-player-cell">
+              <Link to={`/roster/${id}`} className="stats-player-link">{name}</Link>
+              {number !== undefined && <span className="t-label stats-muted stats-player-sub">#{number} · G</span>}
+            </span>,
+            n.games,
+            n.byPeriod[0],
+            n.byPeriod[1],
+            n.byPeriod[2],
+            n.evenStrength,
+            n.penaltyKill,
+            n.shortHanded,
+            `${n.cleanPeriods}/${n.games * 3}`,
+            perGameAverage(n.goalsFor, n.games),
+            n.shootoutWins + n.shootoutLosses > 0 ? `${n.shootoutWins}–${n.shootoutLosses}` : "—",
+          ])}
+        />
+      </div>
+    </>
+  );
+}
+
 function SectionBar({ title, note }: { title: string; note: ReactNode }) {
   return (
     <div className="stats-section-bar">
@@ -1032,6 +1085,14 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
         <p className="t-label stats-muted stats-legend">
           GP games played · W wins · L losses · D draws · GA goals against · GAA goals against
           average · SO shutouts
+        </p>
+
+        <h3 className="t-label stats-muted stats-subhead">Netminder detail</h3>
+        <NetminderDetail games={scopedGames} players={playerInfoMap} />
+        <p className="t-label stats-muted stats-legend">
+          1st 2nd 3rd goals against by period · EV even strength · PK on the penalty kill · SH while
+          the Warriors were on the power play · Clean periods without conceding · Support Warriors
+          goals per game · SO W–L shootout record · games with no netminder recorded aren't counted
         </p>
       </section>
 

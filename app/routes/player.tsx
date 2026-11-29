@@ -33,6 +33,7 @@ import {
 } from "~/helpers/player-breakdown";
 import type { Result } from "~/data/types";
 import { emptyClutch, getClutchGoals, LATE_FROM_MINUTE } from "~/helpers/clutch";
+import { getNetminderLines, perGameAverage } from "~/helpers/netminder";
 import {
   emptyProfile,
   getPenaltyProfiles,
@@ -722,6 +723,79 @@ function WithWithoutSection({ games, playerId }: { games: Result[]; playerId: st
   );
 }
 
+function GoaltendingSection({ games, playerId }: { games: Result[]; playerId: string }) {
+  const n = getNetminderLines(games).get(playerId);
+  if (!n) return null;
+  const regulation = n.byPeriod[0] + n.byPeriod[1] + n.byPeriod[2];
+  const rows: [string, number][] = [
+    ["1st", n.byPeriod[0]],
+    ["2nd", n.byPeriod[1]],
+    ["3rd", n.byPeriod[2]],
+  ];
+  const situations: [string, number][] = [
+    ["Even strength", n.evenStrength],
+    ["Penalty kill", n.penaltyKill],
+    ["Short-handed", n.shortHanded],
+  ];
+  return (
+    <section className="player-section">
+      <SectionHeader
+        title="Goaltending"
+        aside={`${perGameAverage(n.goalsAgainst, n.games)} GAA · ${n.wins}–${n.losses}–${n.draws}`}
+      />
+      <div className="player-record-grid">
+        <RecordCard label="Games in net" value={n.games} sub={`${n.wins}–${n.losses}–${n.draws} W–L–D`} />
+        <RecordCard label="Shutouts" value={n.shutouts} sub={`${percent(n.shutouts, n.games)}% of games`} />
+        <RecordCard label="Clean periods" value={n.cleanPeriods} sub={`Of ${n.games * 3} played`} />
+        <RecordCard
+          label="Goal support"
+          value={n.goalsFor}
+          sub={`${perGameAverage(n.goalsFor, n.games)} per game`}
+        />
+        <RecordCard
+          label="Shootouts won"
+          value={n.shootoutWins}
+          sub={n.shootoutWins + n.shootoutLosses > 0 ? `${n.shootoutWins}–${n.shootoutLosses} in shootouts` : undefined}
+        />
+      </div>
+      <div className="breakdown-grid">
+        {[
+          { title: "By period", head: "Period", list: rows },
+          { title: "By situation", head: "Situation", list: situations },
+        ].map((t) => (
+          <div key={t.title} className="season-table-wrap">
+            <table className="season-table breakdown-table">
+              <thead>
+                <tr>
+                  <th className="col-season">{t.head}</th>
+                  <th title="Goals against">GA</th>
+                  <th title="Goals against per game">GA/GP</th>
+                  <th title="Share of goals against">Share</th>
+                </tr>
+              </thead>
+              <tbody>
+                {t.list.map(([label, ga]) => (
+                  <tr key={label}>
+                    <td className="col-season">{label}</td>
+                    <td className="col-pts">{ga}</td>
+                    <td className="col-muted">{perGameAverage(ga, n.games)}</td>
+                    <td className="col-muted">{percent(ga, regulation)}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
+      </div>
+      <p className="t-label player-legend">
+        GAA goals against per game, including shootout deciders · period and situation splits count
+        goals in the periods only · penalty kill: the opponent's power play goals · short-handed:
+        conceded while the Warriors were on the power play
+      </p>
+    </section>
+  );
+}
+
 function PenaltySection({ games, playerId }: { games: Result[]; playerId: string }) {
   const p = getPenaltyProfiles(games).get(playerId) ?? emptyProfile();
   const types = typesByCount(p);
@@ -918,6 +992,8 @@ function BreakdownTab({
         </label>
         <span className="t-label player-section-aside">All competitions</span>
       </div>
+
+      <GoaltendingSection games={getPlayerGames(results, playerId, season)} playerId={playerId} />
 
       <div className="breakdown-grid">
         <section className="player-section">

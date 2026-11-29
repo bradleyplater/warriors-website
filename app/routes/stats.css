@@ -85,6 +85,7 @@
 .stats-control-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--wr-space-2); }
 
 .stats-legend { margin: var(--wr-space-4) 0 0; }
+.stats-subhead { margin: var(--wr-space-8) 0 var(--wr-space-3); }
 .stats-empty {
   color: var(--fg-secondary);
   text-align: center;
