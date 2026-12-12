@@ -8,6 +8,8 @@ import { StatGrid, type Stat } from "~/components/ds/StatGrid";
 import { Stripe } from "~/components/ds/Stripe";
 import "./team-stats.css";
 import { seoMeta } from "~/helpers/seo";
+import type { Result } from "~/data/types";
+import { getGameFlow, winPercent, QUICK_RESPONSE_SECONDS, type FlowGame, type FlowRecord } from "~/helpers/game-flow";
 
 export function meta() {
   return seoMeta({
@@ -341,6 +343,107 @@ function OpponentAverages({ rows }: { rows: OpponentAverage[] }) {
   );
 }
 
+const flowDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+function flowGameNote(g: FlowGame | null, what: (margin: number) => string): string {
+  if (!g) return "None in these games";
+  return `Biggest: ${what(g.margin)} v ${g.opponent}, ${flowDate.format(new Date(g.date))}`;
+}
+
+function FlowFact({ label, value, note }: { label: string; value: number; note: string }) {
+  return (
+    <div className="ds-statgrid-item ts-flow-fact">
+      <span className="t-label ts-muted">{label}</span>
+      <span className="ds-statgrid-value">{value}</span>
+      <span className="t-label ts-muted ts-flow-note">{note}</span>
+    </div>
+  );
+}
+
+const flowColumns: DataTableColumn[] = [
+  { header: "" },
+  { header: "GP", numeric: true, align: "right" },
+  { header: "W", numeric: true, align: "right" },
+  { header: "D", numeric: true, align: "right" },
+  { header: "L", numeric: true, align: "right" },
+  { header: "Win %", numeric: true, align: "right", strong: true },
+];
+
+function flowRow(label: string, r: FlowRecord): (string | number)[] {
+  const pct = winPercent(r);
+  return [label, r.gp, r.w, r.d, r.l, pct === null ? "—" : `${pct}%`];
+}
+
+const AFTER_PERIOD = ["After 1st", "After 2nd"] as const;
+
+/** Who scored first, the score at each interval, comebacks and lost leads. */
+function GameFlowSection({ games }: { games: RawResult[] }) {
+  const [after, setAfter] = useState(1);
+  const flow = useMemo(() => getGameFlow(games as unknown as Result[]), [games]);
+  const split = flow.afterPeriod[after];
+
+  return (
+    <section className="ts-grid" aria-label="Game flow">
+      <div>
+        <SectionBar title="Game flow" note="Score when each goal went in" />
+        {games.length === 0 ? (
+          <p className="ts-empty">No games match these filters.</p>
+        ) : (
+          <>
+            <div className="ts-table-scroll">
+              <DataTable
+                className="ts-table-wide"
+                columns={flowColumns}
+                rows={[flowRow("Scored first", flow.scoredFirst), flowRow("Conceded first", flow.concededFirst)]}
+              />
+            </div>
+            <div className="ts-flow-switch" role="group" aria-label="Score after period">
+              {AFTER_PERIOD.map((label, i) => (
+                <Chip key={label} label={label} active={after === i} onClick={() => setAfter(i)} />
+              ))}
+            </div>
+            <div className="ts-table-scroll">
+              <DataTable
+                className="ts-table-wide"
+                columns={flowColumns}
+                rows={[
+                  flowRow("Leading", split.leading),
+                  flowRow("Level", split.level),
+                  flowRow("Trailing", split.trailing),
+                ]}
+              />
+            </div>
+          </>
+        )}
+      </div>
+      <div>
+        <SectionBar title="Turnarounds" />
+        {games.length === 0 ? (
+          <p className="ts-empty">No games match these filters.</p>
+        ) : (
+          <div className="ts-flow-facts">
+            <FlowFact
+              label="Comeback wins"
+              value={flow.comebacks}
+              note={flowGameNote(flow.biggestComeback, (m) => `from ${m} down`)}
+            />
+            <FlowFact
+              label="Leads lost"
+              value={flow.leadsLost}
+              note={flowGameNote(flow.biggestLeadLost, (m) => `${m}-goal lead`)}
+            />
+            <FlowFact
+              label="Quick responses"
+              value={flow.quickResponses}
+              note={`Goals within ${QUICK_RESPONSE_SECONDS} seconds of conceding`}
+            />
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
 // ── Page component ────────────────────────────────────────────────────────────
 
 export default function TeamStats({ loaderData }: Route.ComponentProps) {
@@ -550,6 +653,8 @@ export default function TeamStats({ loaderData }: Route.ComponentProps) {
           )}
         </div>
       </section>
+
+      <GameFlowSection games={scopedGames} />
 
       <section className="ts-grid">
         <div>

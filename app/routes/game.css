@@ -6,6 +6,7 @@
 .game-breadcrumb,
 .game-scoreboard,
 .game-panels,
+.game-flow,
 .game-lineup {
   max-width: var(--wr-container);
   margin: 0 auto;
@@ -219,3 +220,5 @@
   .game-list-clock { width: 8.5ch; }
   .game-penalty-offence { flex-basis: 11ch; }
 }
+
+.game-flow { padding: var(--wr-space-10) var(--wr-space-5) 0; }

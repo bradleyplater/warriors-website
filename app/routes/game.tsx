@@ -10,6 +10,7 @@ import { GamePhotos } from "~/components/GamePhotos/GamePhotos";
 import { getInitials } from "~/components/TeamLogo/TeamLogo";
 import { opponentCrestSrc } from "~/components/LatestResultCard/LatestResultCard";
 import { getGamePhotos, getShootoutGoals } from "~/helpers/game-helpers";
+import { ScoreFlow } from "~/components/ScoreFlow/ScoreFlow";
 import "./game.css";
 import { seoMeta } from "~/helpers/seo";
 
@@ -569,6 +570,35 @@ export default function Game({ loaderData }: Route.ComponentProps) {
       </section>
 
       <Stripe />
+
+      {goals.length > 0 && (
+        <section aria-label="Game flow" className="game-flow">
+          <SectionHeading title="Game flow" note="Goal margin and penalties through the game" />
+          <ScoreFlow
+            opponentTeam={game.opponentTeam}
+            penalties={penalties.map((x) => ({
+              id: x.id,
+              ours: x.team === "warriors",
+              minute: x.minute,
+              second: x.second,
+              clock: `${PERIOD_LABELS[x.period - 1]} ${formatPeriodClock(x.minute, x.second, x.period)}`,
+              who: x.who,
+              offence: x.offence,
+              mins: x.mins,
+            }))}
+            goals={goals.map((g) => ({
+              id: g.id,
+              ours: g.team === "warriors",
+              minute: g.minute,
+              second: g.second,
+              clock: `${PERIOD_LABELS[g.period - 1]} ${formatPeriodClock(g.minute, g.second, g.period)}`,
+              scorerName: g.scorerName,
+              warriorsRunning: g.warriorsRunning,
+              opponentRunning: g.opponentRunning,
+            }))}
+          />
+        </section>
+      )}
 
       <section className="game-panels">
         <div className="game-panel">
