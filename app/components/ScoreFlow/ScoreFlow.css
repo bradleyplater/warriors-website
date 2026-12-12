@@ -1,0 +1,50 @@
+.score-flow { position: relative; width: 100%; }
+.score-flow-svg { display: block; overflow: visible; }
+
+.score-flow-legend { display: flex; flex-wrap: wrap; gap: var(--wr-space-4); margin-bottom: var(--wr-space-3); }
+.score-flow-key { display: inline-flex; align-items: center; gap: var(--wr-space-2); }
+.score-flow-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.score-flow-dot--ours { background: var(--series-1); }
+.score-flow-dot--theirs { border: 2px solid var(--fg-secondary); }
+
+.score-flow-grid { stroke: var(--border-hairline); stroke-width: 1; }
+.score-flow-zero { stroke: var(--border-strong); stroke-width: 1; }
+.score-flow-period { stroke: var(--border-functional); stroke-width: 1; stroke-dasharray: 3 4; }
+.score-flow-axis { fill: var(--fg-secondary); font-size: var(--wr-text-micro); font-variant-numeric: tabular-nums; }
+
+.score-flow-line { fill: none; stroke: var(--series-1); stroke-width: 2; stroke-linejoin: round; }
+
+/* A 2px page-coloured ring keeps markers legible where they sit on the line. */
+.score-flow-marker { stroke: var(--bg-page); stroke-width: 2; paint-order: stroke; }
+.score-flow-marker--ours { fill: var(--series-1); }
+.score-flow-marker--theirs { fill: var(--bg-page); stroke: var(--fg-secondary); }
+.score-flow-marker.is-active { r: 7; }
+.score-flow-hit { fill: transparent; cursor: pointer; outline: none; }
+.score-flow-hit:focus-visible { stroke: var(--fg-primary); stroke-width: 2; }
+
+.score-flow-tip {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--wr-space-2) var(--wr-space-3);
+  background: var(--bg-raised);
+  border: var(--wr-bw-hair) solid var(--border-functional);
+  border-radius: var(--wr-radius-sm);
+  white-space: nowrap;
+  z-index: 1;
+}
+.score-flow-tip-score { font-weight: 700; color: var(--fg-primary); }
+.score-flow-tip-who { font-size: var(--wr-text-sm); color: var(--fg-primary); }
+
+/* ── Penalty lanes ── */
+.score-flow-bar-key { width: 14px; height: 8px; border-radius: 2px; background: var(--fg-secondary); flex: none; }
+.score-flow-lane { fill: var(--bg-sunken); }
+.score-flow-lane-label { font-weight: 700; letter-spacing: .04em; }
+.score-flow-pen { stroke: var(--bg-page); stroke-width: 1; }
+.score-flow-pen--ours { fill: var(--series-1); }
+.score-flow-pen--theirs { fill: var(--fg-secondary); }
+.score-flow-pen.is-active { stroke: var(--fg-primary); stroke-width: 1.5; }
+.score-flow-band { fill: var(--fg-primary); opacity: .07; pointer-events: none; }

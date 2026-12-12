@@ -167,3 +167,8 @@
   .ts-page .ds-table th:first-child, .ts-page .ds-table td:first-child { padding-left: 0; }
   .ts-page .ds-table th:last-child, .ts-page .ds-table td:last-child { padding-right: 0; }
 }
+
+/* ── Game flow ── */
+.ts-flow-switch { display: flex; gap: var(--wr-space-2); margin: var(--wr-space-6) 0 var(--wr-space-3); }
+.ts-flow-facts { display: flex; flex-direction: column; gap: var(--wr-space-6); }
+.ts-flow-note { text-transform: none; letter-spacing: 0; }
