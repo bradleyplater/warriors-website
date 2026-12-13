@@ -32,11 +32,11 @@ export const ALL_TIME = "all";
 /** Opponents with fewer games than this are grouped as "Other". */
 export const OTHER_THRESHOLD = 2;
 
-function emptyLine(): ScoringLine {
+export function emptyLine(): ScoringLine {
   return { games: 0, goals: 0, primaryAssists: 0, secondaryAssists: 0, assists: 0, points: 0 };
 }
 
-function addGoals(line: ScoringLine, goals: Goal[], playerId: string) {
+export function addGoals(line: ScoringLine, goals: Goal[], playerId: string) {
   for (const goal of goals) {
     if (goal.playerId === playerId) line.goals++;
     if (goal.assists[0] === playerId) line.primaryAssists++;

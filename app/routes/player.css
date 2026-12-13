@@ -323,3 +323,9 @@
 
 .player-empty { color: var(--fg-secondary); padding: var(--wr-space-8) 0; text-align: center; }
 .player-not-found { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--wr-space-4); padding: var(--wr-space-16) var(--wr-space-4); color: var(--fg-secondary); }
+
+/* ── Season phase ─────────────────────────────────────────────────────────── */
+
+.phase-verdict { margin: 0 0 var(--wr-space-3); color: var(--fg-primary); text-transform: none; letter-spacing: 0; font-size: var(--wr-text-sm); }
+.phase-table td.phase-up { color: var(--st-success-fg); font-weight: 700; }
+.phase-table td.phase-down { color: var(--st-danger-fg); font-weight: 700; }
