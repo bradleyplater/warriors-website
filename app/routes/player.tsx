@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import type { Route } from "./+types/player";
-import { getPlayers, getResults } from "~/data/client";
+import { getPlayers, getResults, getSeasons, getUpcomingGames } from "~/data/client";
 import { Badge } from "~/components/ds/Badge";
 import { Stripe } from "~/components/ds/Stripe";
 import {
@@ -31,7 +31,8 @@ import {
   type OpponentSort,
   type PeriodLine,
 } from "~/helpers/player-breakdown";
-import type { Result } from "~/data/types";
+import type { Result, UpcomingGame } from "~/data/types";
+import { getSeasonPhases, remainingFixtures, type PhaseLine } from "~/helpers/season-phase";
 import { emptyClutch, getClutchGoals, LATE_FROM_MINUTE } from "~/helpers/clutch";
 import { getNetminderLines, perGameAverage } from "~/helpers/netminder";
 import { getCountdowns, isWithinReach, MILESTONE_STATS } from "~/helpers/milestones";
@@ -94,11 +95,14 @@ export function meta({ params, data }: Route.MetaArgs) {
 }
 
 export async function clientLoader() {
-  const [players, results] = await Promise.all([
+  const [players, results, seasons, upcoming] = await Promise.all([
     getPlayers<unknown[]>(),
     getResults<unknown[]>(),
+    getSeasons(),
+    // Only used to size the season in progress: never let it break the page.
+    getUpcomingGames<UpcomingGame[]>().catch(() => [] as UpcomingGame[]),
   ]);
-  return { players, results };
+  return { players, results, remaining: remainingFixtures(seasons?.activeSeason, upcoming) };
 }
 
 // ── Career stat calculation ───────────────────────────────────────────────────
@@ -993,14 +997,133 @@ function LinematesSection({
   );
 }
 
+/** Fewest games in every phase before the page calls one the strongest. */
+const PHASE_MIN_GAMES = 3;
+
+function signedPercent(n: number): string {
+  return n > 0 ? `+${n}%` : `${n}%`;
+}
+
+/** Smaller swings than this, in percent, read as noise rather than a trend. */
+const PHASE_TREND_PERCENT = 10;
+
+const PHASE_NAMES: Record<PhaseLine["label"], string> = {
+  Early: "early in the season",
+  Mid: "mid-season",
+  Late: "late in the season",
+};
+
+function phaseVerdict(phases: PhaseLine[]): string {
+  if (phases.some((p) => p.games < PHASE_MIN_GAMES)) {
+    return `Needs ${PHASE_MIN_GAMES} games in each third of the season to compare.`;
+  }
+  const best = phases.reduce((a, b) => ((b.vsAverage ?? 0) > (a.vsAverage ?? 0) ? b : a));
+  const worst = phases.reduce((a, b) => ((b.vsAverage ?? 0) < (a.vsAverage ?? 0) ? b : a));
+  const lift = best.vsAverage ?? 0;
+  const dip = -(worst.vsAverage ?? 0);
+  if (lift >= PHASE_TREND_PERCENT) {
+    return `Strongest ${PHASE_NAMES[best.label]}: ${lift}% above average points per game.`;
+  }
+  if (dip >= PHASE_TREND_PERCENT) {
+    return `Quietest ${PHASE_NAMES[worst.label]}: ${dip}% below average points per game.`;
+  }
+  return `Scores evenly through the season: every third is within ${PHASE_TREND_PERCENT}% of average.`;
+}
+
+/** Points per game in each third of the season, against the player's average. */
+function SeasonPhaseSection({
+  results,
+  playerId,
+  season,
+  remaining,
+}: {
+  results: Result[];
+  playerId: string;
+  season: string;
+  remaining: Record<string, number>;
+}) {
+  const { phases, total } = getSeasonPhases(results, playerId, season, remaining);
+  if (total.points === 0) return null;
+
+  const average = total.points / total.games;
+  const scale = Math.max(average, ...phases.map((p) => p.pointsPerGame ?? 0));
+  const meter = (ppg: number) => (ppg / scale) * 100;
+  const scope = season === ALL_TIME ? "career" : "season";
+
+  return (
+    <section className="player-section">
+      <SectionHeader title="Season phase" aside="Early · mid · late" />
+      <p className="t-label player-legend phase-verdict">{phaseVerdict(phases)}</p>
+      <div className="season-table-wrap">
+        <table className="season-table breakdown-opponents phase-table">
+          <thead>
+            <tr>
+              <th className="col-opponent">Phase</th>
+              <th title="Games played">GP</th>
+              <th title="Points per game">P/GP</th>
+              <th title={`Points per game against the ${scope} average`}>vs avg</th>
+              <th title="Points">PTS</th>
+              <th title="Goals">G</th>
+              <th title="Assists">A</th>
+              <th className="col-bar">
+                vs {scope} {perGame(total.points, total.games)}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {phases.map((p) => (
+              <tr key={p.label}>
+                <td className="col-opponent">{p.label}</td>
+                <td>{p.games}</td>
+                <td className="col-pts">{p.pointsPerGame === null ? "—" : p.pointsPerGame.toFixed(2)}</td>
+                <td className={p.vsAverage === null || p.vsAverage === 0 ? "col-muted" : p.vsAverage > 0 ? "phase-up" : "phase-down"}>
+                  {p.vsAverage === null ? "—" : signedPercent(p.vsAverage)}
+                </td>
+                <td>{p.points}</td>
+                <td>{p.goals}</td>
+                <td>{p.assists}</td>
+                <td className="col-bar">
+                  <div className="breakdown-meter" aria-hidden="true">
+                    <div style={{ width: `${meter(p.pointsPerGame ?? 0)}%` }} />
+                    <i style={{ left: `${meter(average)}%` }} />
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td className="col-opponent">Total</td>
+              <td>{total.games}</td>
+              <td className="col-pts">{perGame(total.points, total.games)}</td>
+              <td />
+              <td>{total.points}</td>
+              <td>{total.goals}</td>
+              <td>{total.assists}</td>
+              <td />
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <p className="t-label player-legend">
+        Each season&apos;s games are split into thirds by date, so seasons of any length compare ·
+        vs avg is P/GP against the {scope} average, marked on the bar · a season still being played
+        counts its remaining fixtures
+      </p>
+    </section>
+  );
+}
+
 function BreakdownTab({
   playerId,
   results,
   players,
+  remaining,
 }: {
   playerId: string;
   results: Result[];
   players: Player[];
+  remaining: Record<string, number>;
 }) {
   const [season, setSeason] = useState(ALL_TIME);
   const [sort, setSort] = useState<OpponentSort>("ppg");
@@ -1149,6 +1272,8 @@ function BreakdownTab({
           </div>
         </section>
       </div>
+
+      <SeasonPhaseSection results={results} playerId={playerId} season={season} remaining={remaining} />
 
       <WithWithoutSection
         games={season === ALL_TIME ? results : results.filter((r) => r.seasonId === season)}
@@ -1495,7 +1620,7 @@ export default function PlayerPage({ loaderData }: Route.ComponentProps) {
         {activeTab === "records" && <RecordsTab games={allGames} />}
 
         {/* ── Breakdown tab ── */}
-        {activeTab === "breakdown" && <BreakdownTab playerId={player.id} results={allResults} players={allPlayers} />}
+        {activeTab === "breakdown" && <BreakdownTab playerId={player.id} results={allResults} players={allPlayers} remaining={loaderData.remaining ?? {}} />}
 
         <div className="player-footer-note">
           <p className="player-footer-note-text">
