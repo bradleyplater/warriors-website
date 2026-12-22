@@ -96,4 +96,28 @@ describe("data client", () => {
 
     expect(await getSeasons()).toBeNull();
   });
+
+  it("fetches home-slides.json from its own path", async () => {
+    const slides = [{ key: "home/slides/1-a.webp", caption: "Road trip to Romford" }];
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => slides });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { getHomeSlides, DATA_BASE_URL } = await import("./client");
+
+    expect(await getHomeSlides()).toEqual(slides);
+    expect(fetchMock).toHaveBeenCalledWith(`${DATA_BASE_URL}/home-slides.json`);
+  });
+
+  it.each([
+    ["an error response", () => Promise.resolve({ ok: false, status: 403, statusText: "Forbidden" })],
+    ["a network failure", () => Promise.reject(new TypeError("Failed to fetch"))],
+    ["something that isn't a list", () => Promise.resolve({ ok: true, json: async () => ({ slides: [] }) })],
+    ["entries that aren't slides", () => Promise.resolve({ ok: true, json: async () => [null, { key: "x" }] })],
+  ])("resolves home slides to an empty list on %s", async (_name, respond) => {
+    vi.stubGlobal("fetch", vi.fn(respond));
+
+    const { getHomeSlides } = await import("./client");
+
+    expect(await getHomeSlides()).toEqual([]);
+  });
 });

@@ -1,11 +1,11 @@
 import type { Route } from "./+types/home";
-import { HeroBanner } from "../components/HeroBanner";
+import { HeroBanner, HeroBannerFrame } from "../components/HeroBanner";
 import { NextGameCard } from "../components/NextGameCard/NextGameCard";
 import { LatestResultCard } from "~/components/LatestResultCard/LatestResultCard";
 import { SeasonLeaders } from "~/components/SeasonLeaders/SeasonLeaders";
 import { SectionHead } from "~/components/ds/SectionHead";
 import { Stripe } from "~/components/ds/Stripe";
-import { getPlayers, getResults, getRosterConfig, getSeasons, getUpcomingGames } from "~/data/client";
+import { getHomeSlides, getPlayers, getResults, getRosterConfig, getSeasons, getUpcomingGames } from "~/data/client";
 import { MilestoneWatch } from "~/components/MilestoneWatch/MilestoneWatch";
 import { milestoneWatch } from "~/helpers/milestones";
 import type { Player, UpcomingGame } from "~/data/types";
@@ -46,21 +46,23 @@ function HomeHeading() {
 
 /**
  * Shown while the stats load, and pre-rendered into the static HTML, so the
- * page a search engine first fetches has the heading and hero rather than a
- * bare spinner.
+ * page a search engine first fetches has the heading rather than a bare
+ * spinner. The slides aren't known until home-slides.json loads, so the hero
+ * is an empty frame of the same height, which stops the page jumping.
  */
 export function HydrateFallback() {
   return (
     <>
       <HomeHeading />
-      <HeroBanner />
+      <HeroBannerFrame />
       <RouteLoadingFallback />
     </>
   );
 }
 
 export async function clientLoader() {
-  const [players, results, upcomingGames, seasons, rosterConfig] = await Promise.all([
+  const [homeSlides, players, results, upcomingGames, seasons, rosterConfig] = await Promise.all([
+    getHomeSlides(),
     getPlayers<unknown[]>(),
     getResults<unknown[]>(),
     getUpcomingGames<UpcomingGame[]>(),
@@ -68,11 +70,11 @@ export async function clientLoader() {
     // The milestone watch is a nice-to-have: never let it break the home page.
     getRosterConfig<{ activePlayers: string[] }>().catch(() => ({ activePlayers: [] })),
   ]);
-  return { players, results, upcomingGames, seasons, rosterConfig };
+  return { homeSlides, players, results, upcomingGames, seasons, rosterConfig };
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const { players, results, upcomingGames, seasons, rosterConfig } = loaderData;
+  const { homeSlides, players, results, upcomingGames, seasons, rosterConfig } = loaderData;
   const active = new Set(rosterConfig.activePlayers);
   const milestones = milestoneWatch((players as Player[]).filter((p) => active.has(p.id)));
   const season = currentSeason(
@@ -83,7 +85,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   return (
     <>
       <HomeHeading />
-      <HeroBanner />
+      <HeroBanner published={homeSlides} />
 
       <section id="results" aria-label="Matchday" className="home-matchday">
         <div className="home-matchday-inner">

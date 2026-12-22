@@ -50,7 +50,9 @@
 .hero-banner-caption-copy { display: flex; flex-direction: column; gap: var(--wr-space-1); min-width: 240px; flex: 1 1 320px; }
 .hero-banner-caption-copy p { margin: 0; font-size: var(--wr-text-body-sm); line-height: var(--wr-lh-tight); color: var(--fg-primary); }
 
-.hero-banner-controls { display: flex; align-items: center; gap: var(--wr-space-3) var(--wr-space-4); flex: 0 1 auto; min-width: 0; flex-wrap: wrap; }
+/* min-height is the arrows' height, so the empty loading frame (HeroBannerFrame)
+   is as tall as the loaded banner. */
+.hero-banner-controls { min-height: 40px; display: flex; align-items: center; gap: var(--wr-space-3) var(--wr-space-4); flex: 0 1 auto; min-width: 0; flex-wrap: wrap; }
 
 .hero-banner-dots { display: flex; gap: var(--wr-space-2); align-items: center; flex-wrap: wrap; min-width: 0; }
 .hero-banner-dot { height: 4px; border: 0; padding: 0; cursor: pointer; border-radius: var(--wr-radius-xs); background: var(--border-strong); width: 14px; }
@@ -74,11 +76,11 @@
 }
 .hero-banner-arrow:hover { background: var(--bg-hover); }
 
-/* Phones: eight dots, the counter and the arrows cannot share one row, and the
+/* Phones: a row of dots, the counter and the arrows cannot share one row, and the
    dots are too small to tap anyway. Keep the counter and swipe/arrow controls
    on a single row, with arrows at the 44px minimum touch size. */
 @media (max-width: 640px) {
-  .hero-banner-controls { flex: 1 1 100%; justify-content: space-between; flex-wrap: nowrap; }
+  .hero-banner-controls { min-height: 44px; flex: 1 1 100%; justify-content: space-between; flex-wrap: nowrap; }
   .hero-banner-dots { display: none; }
   .hero-banner-arrow { width: 44px; height: 44px; }
 }

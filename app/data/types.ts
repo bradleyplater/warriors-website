@@ -155,3 +155,11 @@ export interface Award {
   photo?: { key: string; alt: string };
   note?: string;
 }
+
+/** One slide of the home page carousel, from home-slides.json. */
+export interface HomeSlide {
+  /** An S3 key, resolved through the CDN. */
+  key: string;
+  /** Shown under the photo, and used as its alt text. */
+  caption: string;
+}
