@@ -17,6 +17,8 @@ export interface Player {
   nickname?: string;
   number: number;
   position: string;
+  /** The player's photo: an S3 key, resolved through the CDN. */
+  photo?: string;
   stats: PlayerStat[];
 }
 
