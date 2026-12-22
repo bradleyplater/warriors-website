@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import type { Route } from "./+types/player";
-import { getPlayers, getResults, getSeasons, getUpcomingGames } from "~/data/client";
+import { assetUrl, getPlayers, getResults, getSeasons, getUpcomingGames } from "~/data/client";
+import { playerPhotoUrl } from "~/helpers/player-photo";
 import { Badge } from "~/components/ds/Badge";
 import { Stripe } from "~/components/ds/Stripe";
 import {
@@ -70,17 +71,9 @@ type Player = {
   nickname?: string;
   number: number;
   position: string;
+  photo?: string;
   stats: PlayerStat[];
 };
-
-const playerImageModules = import.meta.glob("/public/images/players/*.jpg", {
-  eager: true,
-});
-const PLAYER_IMAGE_IDS = new Set(
-  Object.keys(playerImageModules).map((path) =>
-    path.split("/").pop()!.replace(".jpg", "")
-  )
-);
 
 export function meta({ params, data }: Route.MetaArgs) {
   const players = data?.players as Player[] | undefined;
@@ -1398,7 +1391,7 @@ export default function PlayerPage({ loaderData }: Route.ComponentProps) {
     );
   }
 
-  const hasImage = PLAYER_IMAGE_IDS.has(player.id);
+  const photoUrl = playerPhotoUrl(player, assetUrl);
   const career = getCareerTotals(player, allResults);
   const seasonRows = getSeasonRows(player, allResults);
   const recentGames = getRecentGames(player.id, allResults);
@@ -1459,9 +1452,9 @@ export default function PlayerPage({ loaderData }: Route.ComponentProps) {
           </div>
 
           <div className="player-photo-wrap">
-            {hasImage ? (
+            {photoUrl ? (
               <img
-                src={`/images/players/${player.id}.jpg`}
+                src={photoUrl}
                 alt={player.name}
                 className="player-photo"
               />
