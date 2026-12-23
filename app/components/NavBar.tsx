@@ -15,6 +15,7 @@ const navLinks = [
   { name: "Records", to: "/records", end: true },
   // Not exact: past seasons live under /awards/:season.
   { name: "Awards", to: "/awards", end: false },
+  { name: "History", to: "/history", end: true },
   { name: "Live", to: "/live", end: true },
 ];
 

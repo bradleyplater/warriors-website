@@ -1,4 +1,4 @@
-import type { AwardsFile, HomeSlide, SeasonsFile } from "./types";
+import type { AwardsFile, HistoryFile, HomeSlide, SeasonsFile } from "./types";
 
 /**
  * Base URL for the published stats JSON (S3 bucket behind CloudFront).
@@ -78,4 +78,8 @@ function isHomeSlides(value: unknown): value is HomeSlide[] {
 
 export function getAwards(): Promise<AwardsFile> {
   return cached<AwardsFile>("awards.json");
+}
+
+export function getHistory(): Promise<HistoryFile> {
+  return cached<HistoryFile>("history.json");
 }

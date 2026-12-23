@@ -12,5 +12,6 @@ export default [
   route("records", "routes/records.tsx"),
   route("awards", "routes/awards.tsx", { id: "awards" }),
   route("awards/:season", "routes/awards.tsx", { id: "awards-season" }),
+  route("history", "routes/history.tsx"),
   route("live", "routes/live.tsx"),
 ] satisfies RouteConfig;
