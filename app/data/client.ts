@@ -1,4 +1,4 @@
-import type { AwardsFile, SeasonsFile } from "./types";
+import type { AwardsFile, HomeSlide, SeasonsFile } from "./types";
 
 /**
  * Base URL for the published stats JSON (S3 bucket behind CloudFront).
@@ -55,6 +55,25 @@ export function getUpcomingGames<T = unknown>(): Promise<T> {
  */
 export function getSeasons(): Promise<SeasonsFile | null> {
   return cached<SeasonsFile>("seasons.json").catch(() => null);
+}
+
+/**
+ * home-slides.json: the home page carousel's visible slides, in order.
+ * Resolves to an empty list if it can't be fetched or isn't a list of
+ * slides, so the carousel falls back to the squad photo and never takes the
+ * rest of the home page down with it.
+ */
+export function getHomeSlides(): Promise<HomeSlide[]> {
+  return cached<unknown>("home-slides.json")
+    .then((slides) => (isHomeSlides(slides) ? slides : []))
+    .catch(() => []);
+}
+
+function isHomeSlides(value: unknown): value is HomeSlide[] {
+  return (
+    Array.isArray(value) &&
+    value.every((slide) => typeof slide?.key === "string" && typeof slide?.caption === "string")
+  );
 }
 
 export function getAwards(): Promise<AwardsFile> {
