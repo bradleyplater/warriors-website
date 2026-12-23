@@ -149,6 +149,13 @@
 }
 .navbar-drawer-kit .ds-btn { flex: 1; }
 
+/* Keeps every link on one row on small laptops and tablets. */
+@media (max-width: 1100px) {
+  .navbar-frame { gap: var(--wr-space-4); }
+  .navbar-links { gap: 0; }
+  .navbar-link { padding-inline: var(--wr-space-2); }
+}
+
 @media (max-width: 860px) {
   .navbar-links { display: none; }
   .navbar-kit-toggle { display: none; }

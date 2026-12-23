@@ -1,0 +1,131 @@
+/* History page: a timeline, season by season. .hs-root is a container so the
+   intro can measure the page without its scrollbar. */
+.hs-root { container-type: inline-size; }
+.hs-root p, .hs-root dl, .hs-root dd, .hs-root ol, .hs-root figure { margin: 0; }
+.hs-wrap { max-width: var(--wr-container); margin: 0 auto; padding: 0 var(--wr-space-5); }
+
+.hs-nameplate {
+  font-family: var(--wr-font-display); font-variation-settings: 'wdth' 125, 'wght' 800;
+  line-height: 1.2; margin: 0; overflow-wrap: break-word;
+}
+
+/* Links in the page's own colours, with a quiet underline. */
+.hs-link { color: inherit; text-decoration-color: var(--border-strong); }
+.hs-link:hover { color: inherit; text-decoration-color: currentColor; }
+
+/* Intro. The text lines up with the seasons below; the photo runs to the edge. */
+.hs-hero { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 600px; }
+.hs-hero-plain { grid-template-columns: 1fr; min-height: 0; }
+.hs-hero-text {
+  padding: var(--wr-space-16) var(--wr-space-10) var(--wr-space-12)
+    max(var(--wr-space-5), calc((100cqw - var(--wr-container)) / 2 + var(--wr-space-5)));
+  display: flex; flex-direction: column; justify-content: space-between; gap: var(--wr-space-10);
+}
+.hs-hero-copy { display: flex; flex-direction: column; gap: var(--wr-space-6); }
+.hs-h1 { font-size: clamp(3rem, 6vw, 5.5rem); overflow-wrap: break-word; }
+.hs-hero-intro { font-size: 1.125rem; max-width: 40ch; white-space: pre-line; }
+.hs-hero-photo { position: relative; min-height: 380px; }
+.hs-hero-photo img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: 50% 30%;
+}
+
+.hs-chips { display: flex; flex-wrap: wrap; gap: var(--wr-space-2); }
+.hs-chip {
+  min-height: 44px; display: inline-flex; align-items: center; padding: 0 var(--wr-space-4);
+  border: var(--wr-bw-hair) solid var(--border-functional); border-radius: var(--wr-radius-sm);
+  color: var(--fg-primary); text-decoration: none; font-size: .9375rem;
+  font-family: var(--wr-font-display); font-variation-settings: 'wdth' 125, 'wght' 800;
+  transition: background var(--wr-dur-fast) var(--wr-ease);
+}
+.hs-chip:hover { background: var(--bg-hover); color: var(--fg-primary); }
+
+/* A season: its name, its story, and who led it. The offsets clear the
+   site's sticky header. */
+.hs-season {
+  display: grid; grid-template-columns: 260px minmax(0, 1fr) 230px;
+  gap: var(--wr-space-8); padding-block: var(--wr-space-16);
+  border-top: var(--wr-bw-hair) solid var(--border-hairline); scroll-margin-top: 67px;
+}
+.hs-season:first-child { border-top: 0; }
+.hs-year {
+  position: sticky; top: calc(67px + var(--wr-space-8)); align-self: start;
+  display: flex; flex-direction: column; gap: var(--wr-space-4);
+}
+.hs-year-name { font-size: 4rem; }
+.hs-year-headline { font-size: 1.25rem; }
+.hs-story { display: flex; flex-direction: column; gap: var(--wr-space-8); min-width: 0; }
+
+/* Events share their columns, so a long date label ("May - 2022") widens the
+   date column for the whole season and the titles still line up. */
+.hs-moments {
+  list-style: none; padding: 0;
+  display: grid; grid-template-columns: minmax(72px, auto) minmax(0, 1fr) auto; column-gap: var(--wr-space-5);
+}
+.hs-moment {
+  position: relative; grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: baseline;
+  padding-block: var(--wr-space-5); border-bottom: var(--wr-bw-hair) solid var(--border-hairline);
+}
+.hs-moment:first-child { padding-top: 0; }
+.hs-moment:last-child { border-bottom: 0; padding-bottom: 0; }
+.hs-moment > .t-data { white-space: nowrap; }
+.hs-moment-text { min-width: 0; grid-column: 2 / -1; }
+.hs-moment-game .hs-moment-text { grid-column: 2; }
+.hs-moment-title { font-size: var(--wr-text-h3); }
+.hs-moment-featured { font-size: 1.75rem; }
+.hs-moment-about { white-space: pre-line; overflow-wrap: break-word; }
+/* The whole row opens the game report. */
+.hs-moment-link::after { content: ""; position: absolute; inset: 0; }
+.hs-moment-game:hover .hs-moment-link { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
+.hs-score {
+  font-family: var(--wr-font-display); font-variation-settings: 'wdth' 125, 'wght' 900;
+  font-size: 2.25rem; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+  white-space: nowrap; text-align: right;
+}
+
+/* Keeps the photo's own shape. 3:2 holds its place until it loads, so jumping
+   to a season lands in the right spot. */
+.hs-figure { display: flex; flex-direction: column; gap: var(--wr-space-2); }
+.hs-photo {
+  display: block; width: 100%; height: auto; aspect-ratio: auto 3 / 2;
+  border-radius: var(--wr-radius-md); background: var(--bg-raised);
+}
+.hs-figure figcaption { font-size: .875rem; }
+
+/* Leadership, with the letter each player wore on the shirt. */
+.hs-people { display: flex; flex-direction: column; gap: var(--wr-space-5); align-self: start; min-width: 0; }
+.hs-lead { display: flex; align-items: center; gap: var(--wr-space-3); }
+.hs-lead-text { display: flex; flex-direction: column; min-width: 0; }
+.hs-lead-role { font-size: .6875rem; }
+.hs-patch {
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 32px; height: 32px;
+  border-radius: var(--wr-radius-xs); background: var(--fg-primary); color: var(--fg-inverse); line-height: 1;
+  font-family: var(--wr-font-display); font-variation-settings: 'wdth' 125, 'wght' 900;
+}
+.hs-patch-a { background: transparent; color: var(--fg-primary); box-shadow: inset 0 0 0 2px var(--fg-primary); }
+.hs-staff { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--wr-space-2) var(--wr-space-4); }
+.hs-staff-row { display: contents; }
+.hs-staff-row > * { align-self: baseline; overflow-wrap: break-word; }
+.hs-lead + .hs-staff { padding-top: var(--wr-space-4); border-top: var(--wr-bw-hair) solid var(--border-hairline); }
+
+.hs-empty { padding-block: var(--wr-space-16); }
+
+@media (max-width: 1080px) {
+  .hs-hero { grid-template-columns: 1fr; min-height: 0; }
+  .hs-hero-text { padding: var(--wr-space-12) var(--wr-space-5); }
+  .hs-season { grid-template-columns: minmax(0, 1fr); padding-block: var(--wr-space-12); }
+  .hs-year { position: static; }
+}
+
+/* On a phone the date sits above the title, and the text runs the full width
+   below the title and score. */
+@media (max-width: 560px) {
+  .hs-moments { grid-template-columns: minmax(0, 1fr) auto; }
+  .hs-moment { row-gap: var(--wr-space-1); }
+  .hs-moment > .t-data, .hs-moment-about { grid-column: 1 / -1; }
+  .hs-moment-text { display: contents; }
+  .hs-moment-text > h3 { grid-column: 1 / -1; grid-row: 2; }
+  .hs-moment-game .hs-moment-text > h3 { grid-column: 1; }
+  .hs-moment-about { grid-row: 3; }
+  .hs-score { grid-row: 2; }
+}

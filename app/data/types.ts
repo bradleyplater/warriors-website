@@ -163,3 +163,60 @@ export interface HomeSlide {
   /** Shown under the photo, and used as its alt text. */
   caption: string;
 }
+
+/** A photo from the portal: an S3 key, resolved through the CDN. */
+export interface HistoryPhoto {
+  key: string;
+  alt: string;
+  caption?: string;
+}
+
+export interface HistoryPerson {
+  playerId: string;
+  name: string;
+}
+
+/** history.json: everything the History page shows. Anything left blank in
+ *  the portal is absent. */
+export interface HistoryFile {
+  intro: { heading?: string; text?: string; photo?: HistoryPhoto };
+  /** Newest first. */
+  seasons: HistorySeason[];
+}
+
+export interface HistorySeason {
+  /** "25/26". */
+  season: string;
+  headline?: string;
+  /** The active season, whose record is "so far". */
+  inProgress: boolean;
+  /** Absent before the season's first game. */
+  record?: { games: number; wins: number; draws: number; losses: number };
+  captain?: HistoryPerson;
+  alternates: HistoryPerson[];
+  staff: { role: string; name: string }[];
+  /** Empty until the season's awards are announced. */
+  mvps: (HistoryPerson & { competition?: string })[];
+  photo?: HistoryPhoto;
+  /** Newest first. */
+  events: HistoryEvent[];
+}
+
+export interface HistoryEvent {
+  /** "2026-06-13". */
+  date: string;
+  /** Shown instead of the date, e.g. "Season". */
+  dateLabel?: string;
+  title: string;
+  text?: string;
+  /** Shown with a larger title. */
+  featured: boolean;
+  game?: {
+    /** The game's date as in results.json, which addresses its report. */
+    id: string;
+    opponent: string;
+    location: "HOME" | "AWAY";
+    warriorsScore: number;
+    opponentScore: number;
+  };
+}

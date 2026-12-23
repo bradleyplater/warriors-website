@@ -54,6 +54,17 @@ describe("data client", () => {
     expect(fetchMock).toHaveBeenCalledWith(`${DATA_BASE_URL}/awards.json`);
   });
 
+  it("fetches history.json from its own path", async () => {
+    const history = { intro: {}, seasons: [] };
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => history });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { getHistory, DATA_BASE_URL } = await import("./client");
+
+    expect(await getHistory()).toEqual(history);
+    expect(fetchMock).toHaveBeenCalledWith(`${DATA_BASE_URL}/history.json`);
+  });
+
   it("builds asset URLs from a published S3 key", async () => {
     const { assetUrl, DATA_BASE_URL } = await import("./client");
     expect(assetUrl("opponents/OPN878600/logo-1.jpg")).toBe(`${DATA_BASE_URL}/opponents/OPN878600/logo-1.jpg`);
